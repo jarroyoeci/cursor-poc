@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Model Maintenance - BOM Prototype</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="app-header">
+        <h1>Model Maintenance</h1>
+        <div class="search-row">
+            <input id="modelSearch" type="search" placeholder="Search models by name or code…" />
+            <button id="btnSearch">Search</button>
+        </div>
+    </header>
+
+    <main class="content">
+        <section>
+            <div class="models-grid" id="modelsGrid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal" id="editModal" aria-hidden="true">
+        <div class="modal-backdrop" data-close></div>
+        <div class="modal-dialog" role="dialog" aria-labelledby="modalTitle" aria-modal="true">
+            <header class="modal-header">
+                <h2 id="modalTitle">Edit Model</h2>
+                <button class="icon-btn" data-close aria-label="Close">✕</button>
+            </header>
+
+            <div class="modal-body">
+                <div class="two-col">
+                    <div class="panel">
+                        <h3>Model Details</h3>
+                        <div class="form-grid">
+                            <label>
+                                <span>Manufacturer Code</span>
+                                <input id="modelManufacturerCode" type="text" />
+                            </label>
+                            <label>
+                                <span>Model Code</span>
+                                <input id="modelCode" type="text" />
+                            </label>
+                            <label class="full">
+                                <span>Description</span>
+                                <input id="modelDescription" type="text" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h3>Bill of Materials</h3>
+                            <div class="panel-actions">
+                                <button id="btnDownloadTemplate" class="link-btn">Download CSV Template</button>
+                                <label class="upload-btn">
+                                    <input id="fileUpload" type="file" accept=".csv" />
+                                    <span>Upload CSV</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="toggles">
+                            <label class="switch">
+                                <input id="enforceBOM" type="checkbox" />
+                                <span>Strict part enforcement (block non‑BOM parts)</span>
+                            </label>
+                            <label class="switch">
+                                <input id="flagNonBOM" type="checkbox" />
+                                <span>Soft notify on non‑BOM parts (log claim activity)</span>
+                            </label>
+                        </div>
+
+                        <div class="bom-toolbar">
+                            <input id="bomSearch" type="search" placeholder="Search parts by number or description…" />
+                            <div class="spacer"></div>
+                            <button id="btnAddPart">Add Part</button>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table class="table" id="bomTable" aria-label="BOM Parts">
+                                <thead>
+                                    <tr>
+                                        <th data-sort="manufacturerCode">Mfr Code</th>
+                                        <th data-sort="partNumber">Part Number</th>
+                                        <th data-sort="description">Description</th>
+                                        <th class="actions-col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="modal-footer">
+                <div id="uploadFeedback" class="feedback" role="status" aria-live="polite"></div>
+                <div class="spacer"></div>
+                <button class="secondary" data-close>Cancel</button>
+                <button id="btnSave" class="primary">Save</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Missing parts dialog -->
+    <div class="modal" id="missingPartsModal" aria-hidden="true">
+        <div class="modal-backdrop" data-close></div>
+        <div class="modal-dialog small" role="dialog" aria-labelledby="missingPartsTitle" aria-modal="true">
+            <header class="modal-header">
+                <h3 id="missingPartsTitle">Missing Parts in Parts Master</h3>
+                <button class="icon-btn" data-close aria-label="Close">✕</button>
+            </header>
+            <div class="modal-body">
+                <p>The following parts were not added because they do not exist in the Parts Master:</p>
+                <ul id="missingPartsList" class="list"></ul>
+                <p>Would you like to add them now?</p>
+            </div>
+            <footer class="modal-footer">
+                <button class="secondary" data-close>No</button>
+                <button id="btnAddMissingParts" class="primary">Add to Parts Master</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Add Part dialog -->
+    <div class="modal" id="addPartModal" aria-hidden="true">
+        <div class="modal-backdrop" data-close></div>
+        <div class="modal-dialog small" role="dialog" aria-labelledby="addPartTitle" aria-modal="true">
+            <header class="modal-header">
+                <h3 id="addPartTitle">Add Part to BOM</h3>
+                <button class="icon-btn" data-close aria-label="Close">✕</button>
+            </header>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <label>
+                        <span>Manufacturer Code</span>
+                        <input id="addPartManufacturerCode" type="text" />
+                    </label>
+                    <label>
+                        <span>Part Number</span>
+                        <input id="addPartNumber" type="text" />
+                    </label>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button class="secondary" data-close>Cancel</button>
+                <button id="btnConfirmAddPart" class="primary">Add</button>
+            </footer>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+      // Simple boot: load mock and open first model automatically
+      window.addEventListener('DOMContentLoaded', () => {
+        window.BOMApp.init();
+      });
+    </script>
+ </body>
+ </html>
+
